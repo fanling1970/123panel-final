@@ -52,6 +52,7 @@ func listContainers(d *DockerService) gin.HandlerFunc {
 			item := containerItem{
 				ID: ct.ID[:12], Names: ct.Names, Image: ct.Image,
 				State: ct.State, Status: ct.Status, Created: ct.Created,
+				Ports: []string{}, // 避免序列化为 null 导致前端崩溃
 			}
 			for _, p := range ct.Ports {
 				var s string

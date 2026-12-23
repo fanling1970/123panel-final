@@ -129,7 +129,7 @@ async function refreshContainers() {
     return;
   }
   tbody.innerHTML = list.map((c) => {
-    const name = (c.names[0] || "").replace(/^\//, "");
+    const name = ((c.names || [])[0] || "").replace(/^\//, "");
     const running = c.state === "running";
     const btns = [];
     if (running) {
@@ -149,7 +149,7 @@ async function refreshContainers() {
       <td>${esc(name)}</td>
       <td class="muted">${esc(c.image)}</td>
       <td><span class="dot ${esc(c.state)}"></span>${esc(c.status)}</td>
-      <td class="ports">${c.ports.length ? c.ports.map(esc).join("<br>") : "--"}</td>
+      <td class="ports">${(c.ports || []).length ? (c.ports || []).map(esc).join("<br>") : "--"}</td>
       <td>${running ? c.cpuPercent + " %" : "--"}</td>
       <td>${mem}</td>
       <td><div class="actions">${btns.join("")}</div></td>
