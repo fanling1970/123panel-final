@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>123Panel · Docker 管理面板</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232494d8'/%3E%3Cpath d='M6 20h20M8 20v-4h4v4m0 0v-4h4v4m0 0v-4h4v4M10 12h4v4h-4zm6 0h4v4h-4z' fill='none' stroke='white' stroke-width='1.6'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="login-view" class="hidden">
+  <div class="login-box">
+    <h1>123Panel</h1>
+    <p class="muted">轻量 Docker 管理面板 · 内网专用</p>
+    <input type="password" id="login-pass" placeholder="登录密码" autocomplete="current-password">
+    <button id="login-btn" class="btn primary block">登 录</button>
+    <p id="login-err" class="err hidden"></p>
+  </div>
+</div>
+
+<div id="app-view" class="hidden">
+  <aside class="sidebar">
+    <div class="logo">123<span>Panel</span></div>
+    <nav>
+      <a data-view="dashboard" class="active">📊 概览</a>
+      <a data-view="containers">📦 容器</a>
+      <a data-view="images">💿 镜像</a>
+      <a data-view="networks">🌐 网络</a>
+      <a data-view="volumes">🗂 存储卷</a>
+      <a data-view="settings">⚙️ 设置</a>
+    </nav>
+    <div class="sidebar-foot">
+      <span id="docker-ver" class="muted"></span>
+      <a id="logout-btn">退出登录</a>
+    </div>
+  </aside>
+
+  <main>
+    <!-- 概览 -->
+    <section id="view-dashboard" class="view">
+      <h2>概览</h2>
+      <div class="cards">
+        <div class="card"><div class="card-label">CPU</div><div class="card-value" id="sys-cpu">--</div><div class="bar"><i id="sys-cpu-bar"></i></div></div>
+        <div class="card"><div class="card-label">内存</div><div class="card-value" id="sys-mem">--</div><div class="bar"><i id="sys-mem-bar"></i></div></div>
+        <div class="card"><div class="card-label">磁盘</div><div class="card-value" id="sys-disk">--</div><div class="bar"><i id="sys-disk-bar"></i></div></div>
+        <div class="card"><div class="card-label">容器</div><div class="card-value" id="sys-containers">--</div><div class="card-sub" id="sys-containers-sub"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-label">Docker 信息</div>
+        <table class="kv" id="docker-info"></table>
+      </div>
+    </section>
+
+    <!-- 容器 -->
+    <section id="view-containers" class="view hidden">
+      <div class="view-head">
+        <h2>容器</h2>
+        <div>
+          <label class="check"><input type="checkbox" id="ct-all" checked> 显示全部</label>
+          <button class="btn primary" id="ct-create-btn">＋ 创建容器</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="list" id="ct-table">
+        <thead><tr><th>名称</th><th>镜像</th><th>状态</th><th>端口</th><th>CPU</th><th>内存</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- 镜像 -->
+    <section id="view-images" class="view hidden">
+      <div class="view-head">
+        <h2>镜像</h2>
+        <button class="btn primary" id="img-pull-btn">＋ 拉取镜像</button>
+      </div>
+      <div class="table-wrap"><table class="list" id="img-table">
+        <thead><tr><th>标签</th><th>ID</th><th>大小</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- 网络 -->
+    <section id="view-networks" class="view hidden">
+      <h2>网络</h2>
+      <div class="table-wrap"><table class="list" id="net-table">
+        <thead><tr><th>名称</th><th>ID</th><th>驱动</th><th>网段</th><th>连接容器</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- 存储卷 -->
+    <section id="view-volumes" class="view hidden">
+      <h2>存储卷</h2>
+      <div class="table-wrap"><table class="list" id="vol-table">
+        <thead><tr><th>名称</th><th>驱动</th><th>挂载点</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <!-- 设置 -->
+    <section id="view-settings" class="view hidden">
+      <h2>设置</h2>
+      <div class="card narrow">
+        <div class="card-label">修改登录密码</div>
+        <input type="password" id="pw-old" placeholder="原密码">
+        <input type="password" id="pw-new" placeholder="新密码（至少 4 位）">
+        <button class="btn primary" id="pw-btn">保存</button>
+        <p id="pw-msg" class="muted"></p>
+      </div>
+      <div class="card narrow">
+        <div class="card-label">关于</div>
+        <p class="muted">123Panel —— 面向路由器 / 内网环境的轻量 Docker 管理面板。<br>
+        单二进制部署，挂载 <code>/var/run/docker.sock</code> 即可管理本机 Docker。</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 创建容器弹窗 -->
+<div id="modal-create" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head"><span>创建容器</span><a class="close">×</a></div>
+    <div class="modal-body">
+      <label>镜像 <span class="muted">（如 nginx:alpine，不存在时自动拉取）</span>
+        <input id="cc-image" placeholder="nginx:alpine"></label>
+      <label>容器名称 <input id="cc-name" placeholder="可选"></label>
+      <label>端口映射 <span class="muted">（每行一条，如 8080:80 或 5353:5353/udp）</span>
+        <textarea id="cc-ports" rows="3" placeholder="8080:80"></textarea></label>
+      <label>环境变量 <span class="muted">（每行一条 KEY=VALUE）</span>
+        <textarea id="cc-env" rows="3" placeholder="TZ=Asia/Shanghai"></textarea></label>
+      <label>卷挂载 <span class="muted">（每行一条，如 /data/app:/data）</span>
+        <textarea id="cc-vols" rows="3" placeholder="/data/app:/data"></textarea></label>
+      <label>命令 <span class="muted">（可选，空格分隔）</span>
+        <input id="cc-cmd" placeholder="可选"></label>
+      <div class="row2">
+        <label>重启策略
+          <select id="cc-restart">
+            <option value="unless-stopped" selected>unless-stopped</option>
+            <option value="always">always</option>
+            <option value="no">no</option>
+          </select></label>
+        <label>网络
+          <select id="cc-network">
+            <option value="" selected>默认 (bridge)</option>
+            <option value="host">host</option>
+            <option value="none">none</option>
+          </select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="cc-privileged"> 特权模式</label>
+      <p id="cc-err" class="err hidden"></p>
+    </div>
+    <div class="modal-foot"><button class="btn" data-close>取消</button><button class="btn primary" id="cc-submit">创建并启动</button></div>
+  </div>
+</div>
+
+<!-- 日志弹窗 -->
+<div id="modal-logs" class="modal hidden">
+  <div class="modal-box wide">
+    <div class="modal-head"><span id="logs-title">日志</span><a class="close">×</a></div>
+    <div class="modal-body">
+      <pre id="logs-body" class="logs"></pre>
+    </div>
+    <div class="modal-foot">
+      <label class="check"><input type="checkbox" id="logs-autoscroll" checked> 自动滚动</label>
+      <button class="btn" id="logs-clear">清屏</button>
+    </div>
+  </div>
+</div>
+
+<!-- 终端弹窗 -->
+<div id="modal-term" class="modal hidden">
+  <div class="modal-box wide">
+    <div class="modal-head"><span id="term-title">终端</span><a class="close">×</a></div>
+    <div class="modal-body">
+      <div id="term-body" class="term" tabindex="0"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>

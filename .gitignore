@@ -1,0 +1,5 @@
+dist/
+data/
+*.exe
+123panel
+123panel-*bin/

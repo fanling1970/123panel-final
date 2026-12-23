@@ -1,0 +1,7 @@
+dist
+data
+.git
+.gitignore
+*.md
+Makefile
+install.sh

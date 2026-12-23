@@ -1,0 +1,15 @@
+services:
+  123panel:
+    build: .
+    image: 123panel:latest
+    container_name: 123panel
+    restart: always
+    ports:
+      - "18312:18312"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/data
+    environment:
+      - TZ=Asia/Shanghai
+      # 可选：固定登录密码（不设置则首次启动随机生成并打印到日志）
+      # - PANEL_PASSWORD=your-password
