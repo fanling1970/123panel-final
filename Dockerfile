@@ -1,5 +1,5 @@
 # ---------- 构建阶段（交叉编译，支持 arm64/amd64） ----------
-FROM --platform=$BUILDPLATFORM golang:1.24-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src

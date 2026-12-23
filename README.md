@@ -14,12 +14,19 @@
 
 ## 快速开始（Docker，推荐）
 
-在路由器或任何装有 Docker 的机器上：
+镜像由 GitHub Actions 自动构建（`linux/amd64` + `linux/arm64`，推送至 GHCR），路由器上直接拉取即可：
 
 ```bash
-git clone https://github.com/fanling1970/123panel-final.git
-cd 123panel-final
-docker compose up -d
+# 方式一：docker compose（推荐）
+curl -O https://raw.githubusercontent.com/fanling1970/123panel-final/main/docker-compose.yml
+docker compose pull && docker compose up -d
+
+# 方式二：docker run
+docker run -d --name 123panel --restart unless-stopped \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /opt/123panel:/data \
+  -p 18312:18312 \
+  ghcr.io/fanling1970/123panel-final:latest
 ```
 
 打开 `http://<机器IP>:18312`，首次启动时终端会打印随机密码：
@@ -29,10 +36,8 @@ docker compose up -d
 初始密码: ab12cd34ef56   ← 请用此密码登录，登录后请尽快修改
 ```
 
-> 路由器（ARM64）示例：`docker run -d --name 123panel --restart unless-stopped \
->   -v /var/run/docker.sock:/var/run/docker.sock \
->   -v /opt/123panel:/data \
->   -p 18312:18312 fanling1970/123panel`
+> 镜像地址：`ghcr.io/fanling1970/123panel-final:latest`（每次推送 main 分支自动更新；打 `v*` 标签会额外生成版本号 tag）。
+> 国内路由器拉取 GHCR 慢的话，可在有梯子的机器上 `docker pull` + `docker save` 后导入，或自建镜像加速。
 
 ## 裸二进制运行
 
@@ -94,7 +99,9 @@ make amd64        # Linux x86_64
 ```bash
 make tidy     # go mod tidy
 make run      # 本地运行（需要本机 Docker）
-make image    # 构建 Docker 镜像
+make image    # 本地构建 Docker 镜像
 ```
+
+> CI：`.github/workflows/docker.yml` 在推送 main / 打 `v*` 标签时自动构建多架构镜像并推送到 GHCR（使用内置 `GITHUB_TOKEN`，无需额外配置 secrets）。
 
 技术栈：Go 1.23+ / Gin / Docker SDK v28 / gorilla-websocket / 原生 JS 前端（无框架，`web/` 目录经 `go:embed` 内嵌）。

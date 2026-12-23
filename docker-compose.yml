@@ -1,7 +1,7 @@
 services:
   123panel:
-    build: .
-    image: 123panel:latest
+    # 直接使用 GitHub Actions 构建好的多架构镜像（amd64/arm64），无需本地构建
+    image: ghcr.io/fanling1970/123panel-final:latest
     container_name: 123panel
     restart: always
     ports:
