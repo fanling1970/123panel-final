@@ -121,7 +121,7 @@ loaders.containers = refreshContainers;
 async function refreshContainers() {
   const all = $("#ct-all").checked;
   let list;
-  try { list = await api("/containers"); } catch { return; }
+  try { list = await api("/containers"); } catch (e) { toast("容器列表加载失败: " + e.message, false); return; }
   if (!all) list = list.filter((c) => c.state === "running");
   const tbody = $("#ct-table tbody");
   if (!list.length) {
@@ -226,7 +226,7 @@ $("#cc-submit").addEventListener("click", async () => {
 /* ---------- 镜像 ---------- */
 loaders.images = async () => {
   let list;
-  try { list = await api("/images"); } catch { return; }
+  try { list = await api("/images"); } catch (e) { toast("镜像列表加载失败: " + e.message, false); return; }
   const tbody = $("#img-table tbody");
   if (!list.length) {
     tbody.innerHTML = `<tr><td colspan="5" class="muted">暂无镜像</td></tr>`;
@@ -266,7 +266,7 @@ $("#img-pull-btn").addEventListener("click", async () => {
 /* ---------- 网络 / 存储卷 ---------- */
 loaders.networks = async () => {
   let list;
-  try { list = await api("/networks"); } catch { return; }
+  try { list = await api("/networks"); } catch (e) { toast("网络列表加载失败: " + e.message, false); return; }
   $("#net-table tbody").innerHTML = list.map((n) => {
     const subnets = (n.IPAM && n.IPAM.Config || []).map((c) => esc(c.Subnet)).join("<br>") || "--";
     const containers = Object.keys(n.Containers || {}).length;
@@ -277,7 +277,7 @@ loaders.networks = async () => {
 
 loaders.volumes = async () => {
   let list;
-  try { list = await api("/volumes"); } catch { return; }
+  try { list = await api("/volumes"); } catch (e) { toast("存储卷列表加载失败: " + e.message, false); return; }
   const tbody = $("#vol-table tbody");
   if (!list.length) {
     tbody.innerHTML = `<tr><td colspan="4" class="muted">暂无存储卷</td></tr>`;

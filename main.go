@@ -37,6 +37,15 @@ func main() {
 
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
+	// 记录 5xx 错误到日志，便于在路由器上排查
+	r.Use(func(c *gin.Context) {
+		w := &statusWriter{ResponseWriter: c.Writer, status: http.StatusOK}
+		c.Writer = w
+		c.Next()
+		if w.status >= 500 {
+			log.Printf("API 错误 %s %s -> %d", c.Request.Method, c.Request.URL.Path, w.status)
+		}
+	})
 	r.Use(gin.Recovery())
 
 	api.Register(r, dockerSvc, authSvc, cfg)
@@ -84,6 +93,16 @@ func main() {
 
 func hasSuffix(s, suffix string) bool {
 	return len(s) >= len(suffix) && s[len(s)-len(suffix):] == suffix
+}
+
+type statusWriter struct {
+	gin.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
 }
 
 func init() {
