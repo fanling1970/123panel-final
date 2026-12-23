@@ -66,6 +66,7 @@ func listContainers(d *DockerService) gin.HandlerFunc {
 		}
 		// 并行获取运行中容器的实时用量
 		var wg sync.WaitGroup
+		var mu sync.Mutex
 		usage := map[string]containertypes.StatsResponse{}
 		for _, item := range items {
 			if item.State != "running" {
@@ -75,7 +76,9 @@ func listContainers(d *DockerService) gin.HandlerFunc {
 			go func(id string) {
 				defer wg.Done()
 				if st, err := oneShotStats(d, id); err == nil {
+					mu.Lock()
 					usage[id] = st
+					mu.Unlock()
 				}
 			}(item.ID)
 		}
