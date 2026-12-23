@@ -38,6 +38,50 @@ function esc(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/* ---------- 主题 ---------- */
+const THEME_PRESETS = {
+  dark: {
+    skin: "dark", bgMain: "#0f1419", bgPanel: "#171d24", bgPanel2: "#1e2630",
+    border: "#2a3441", text: "#d7dee6", muted: "#7c8b9d", accent: "#2f9dde", link: "#4ea1e0",
+  },
+  light: {
+    skin: "light", bgMain: "#f2f4f7", bgPanel: "#ffffff", bgPanel2: "#e9edf2",
+    border: "#d5dbe3", text: "#1c2530", muted: "#66717e", accent: "#2f9dde", link: "#1a6fb5",
+  },
+};
+const THEME_VAR_MAP = {
+  accent: "--accent", bgMain: "--bg", bgPanel: "--panel", bgPanel2: "--panel2",
+  border: "--border", text: "--text", muted: "--muted", link: "--link",
+};
+const THEME_FIELD_IDS = {
+  accent: "th-accent", bgMain: "th-bgmain", bgPanel: "th-bgpanel", bgPanel2: "th-bgpanel2",
+  border: "th-border", text: "th-text", muted: "th-muted", link: "th-link",
+};
+
+// 将主题应用到 :root CSS 变量与登录页背景
+function applyTheme(t) {
+  if (!t) return;
+  const root = document.documentElement;
+  for (const k in THEME_VAR_MAP) {
+    if (t[k]) root.style.setProperty(THEME_VAR_MAP[k], t[k]);
+  }
+  root.dataset.fs = ["sm", "md", "lg", "xl"].includes(t.fontSize) ? t.fontSize : "md";
+  const lv = $("#login-view");
+  if (lv) {
+    if (t.loginBg) lv.style.backgroundImage = `url("${t.loginBg}")`;
+    else lv.style.backgroundImage = "";
+  }
+}
+
+// 公开接口读取主题（未登录时登录页背景也需要）
+async function loadTheme() {
+  try {
+    const t = await fetch("/api/theme").then((r) => r.json());
+    applyTheme(t);
+    return t;
+  } catch { return null; }
+}
+
 /* ---------- 登录 ---------- */
 function showLogin() {
   $("#app-view").classList.add("hidden");
@@ -314,6 +358,71 @@ $("#pw-btn").addEventListener("click", async () => {
   } catch (err) { msg.textContent = err.message; }
 });
 
+/* 主题设置面板 */
+function themeCollect() {
+  const t = { skin: $("#th-skin").value, fontSize: $("#th-fs").value };
+  for (const k in THEME_FIELD_IDS) t[k] = $("#" + THEME_FIELD_IDS[k]).value;
+  t.loginBg = $("#th-loginbg").value.trim();
+  return t;
+}
+function themeFill(t) {
+  if (!t) return;
+  $("#th-skin").value = t.skin === "light" ? "light" : "dark";
+  $("#th-fs").value = ["sm", "md", "lg", "xl"].includes(t.fontSize) ? t.fontSize : "md";
+  for (const k in THEME_FIELD_IDS) {
+    const v = t[k];
+    if (v) $("#" + THEME_FIELD_IDS[k]).value = v;
+  }
+  $("#th-loginbg").value = t.loginBg || "";
+}
+loaders.settings = async () => {
+  themeFill(await loadTheme());
+};
+
+// 切换皮肤：重置颜色为预设默认值
+$("#th-skin").addEventListener("change", () => {
+  const p = THEME_PRESETS[$("#th-skin").value] || THEME_PRESETS.dark;
+  const fs = $("#th-fs").value;
+  themeFill({ ...p, fontSize: fs });
+  applyTheme(themeCollect());
+});
+// 字号 / 颜色实时预览
+$("#th-fs").addEventListener("change", () => applyTheme(themeCollect()));
+for (const k in THEME_FIELD_IDS) {
+  $("#" + THEME_FIELD_IDS[k]).addEventListener("input", () => applyTheme(themeCollect()));
+}
+
+$("#th-save-btn").addEventListener("click", async () => {
+  try {
+    const t = await api("/theme", { method: "PUT", body: JSON.stringify(themeCollect()) });
+    applyTheme(t);
+    themeFill(t);
+    toast("主题已保存");
+  } catch (err) { toast(err.message, false); }
+});
+
+$("#th-upload-btn").addEventListener("click", () => $("#th-file").click());
+$("#th-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const t = await api("/theme/login-bg", { method: "POST", body: file, headers: { "Content-Type": file.type || "image/png" } });
+    applyTheme(t);
+    themeFill(t);
+    toast("登录页背景图已更新");
+  } catch (err) { toast(err.message, false); }
+});
+$("#th-reset-bg-btn").addEventListener("click", async () => {
+  $("#th-loginbg").value = "";
+  try {
+    const t = await api("/theme", { method: "PUT", body: JSON.stringify(themeCollect()) });
+    applyTheme(t);
+    themeFill(t);
+    toast("已恢复默认背景图");
+  } catch (err) { toast(err.message, false); }
+});
+
 /* ---------- 弹窗 ---------- */
 function closeModals() {
   $$(".modal").forEach((m) => m.classList.add("hidden"));
@@ -508,6 +617,7 @@ function enterApp() {
 }
 
 (async function init() {
+  await loadTheme(); // 公开接口：登录页背景图也依赖主题
   try {
     await api("/system/info"); // 已登录则直接进入
     $("#login-view").classList.add("hidden");

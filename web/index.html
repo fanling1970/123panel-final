@@ -107,6 +107,42 @@
         <p id="pw-msg" class="muted"></p>
       </div>
       <div class="card narrow">
+        <div class="card-label">主题</div>
+        <div class="row2">
+          <label>皮肤
+            <select id="th-skin">
+              <option value="dark">暗色</option>
+              <option value="light">亮色</option>
+            </select></label>
+          <label>字号
+            <select id="th-fs">
+              <option value="sm">小</option>
+              <option value="md" selected>标准</option>
+              <option value="lg">大</option>
+              <option value="xl">特大</option>
+            </select></label>
+        </div>
+        <div class="theme-colors">
+          <label>主题色<input type="color" id="th-accent"></label>
+          <label>主窗口背景<input type="color" id="th-bgmain"></label>
+          <label>弹窗 / 卡片背景<input type="color" id="th-bgpanel"></label>
+          <label>次级背景<input type="color" id="th-bgpanel2"></label>
+          <label>表格边框<input type="color" id="th-border"></label>
+          <label>基础文本<input type="color" id="th-text"></label>
+          <label>次要文本<input type="color" id="th-muted"></label>
+          <label>链接文本<input type="color" id="th-link"></label>
+        </div>
+        <label>登录页背景图 URL
+          <input id="th-loginbg" placeholder="https://… 或留空（上传见下方按钮）"></label>
+        <div class="theme-actions">
+          <button class="btn" id="th-upload-btn">上传背景图</button>
+          <button class="btn" id="th-reset-bg-btn">恢复默认背景图</button>
+          <button class="btn primary" id="th-save-btn">保存主题</button>
+        </div>
+        <input type="file" id="th-file" accept="image/*" class="hidden">
+        <p id="th-msg" class="muted" style="margin-top:8px">切换皮肤会重置下方颜色为默认值；颜色调整即时预览，保存后全局生效。</p>
+      </div>
+      <div class="card narrow">
         <div class="card-label">关于</div>
         <p class="muted">123Panel —— 面向路由器 / 内网环境的轻量 Docker 管理面板。<br>
         单二进制部署，挂载 <code>/var/run/docker.sock</code> 即可管理本机 Docker。</p>

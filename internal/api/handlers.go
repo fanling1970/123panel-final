@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/fanling1970/123panel/internal/config"
 	containertypes "github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
@@ -487,4 +490,79 @@ func cpuPercent() (float64, error) {
 	}
 	v := (totalDelta - idleDelta) / totalDelta * 100
 	return float64(int(v*10)/10), nil
+}
+
+// ---------- 主题 ----------
+
+// getTheme 公开接口：登录页也需要主题（登录背景图）。
+func getTheme(cfg *config.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.JSON(http.StatusOK, cfg.GetTheme())
+	}
+}
+
+// saveTheme 保存主题配置（需登录）。
+func saveTheme(cfg *config.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var t config.Theme
+		if err := c.ShouldBindJSON(&t); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "参数错误"})
+			return
+		}
+		if t.LoginBg != "" && !(strings.HasPrefix(t.LoginBg, "http://") ||
+			strings.HasPrefix(t.LoginBg, "https://") || strings.HasPrefix(t.LoginBg, "/")) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "背景图地址无效（需 http(s):// 或 / 开头）"})
+			return
+		}
+		if err := cfg.UpdateTheme(t); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, cfg.GetTheme())
+	}
+}
+
+// uploadLoginBg 上传登录页背景图，存到 <数据目录>/theme/login-bg.<ext>。
+func uploadLoginBg(cfg *config.Config) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		body, err := io.ReadAll(io.LimitReader(c.Request.Body, 4<<20))
+		if err != nil || len(body) == 0 {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "无图片数据（最大 4MB）"})
+			return
+		}
+		ext := ".png"
+		switch c.ContentType() {
+		case "image/jpeg", "image/jpg":
+			ext = ".jpg"
+		case "image/gif":
+			ext = ".gif"
+		case "image/webp":
+			ext = ".webp"
+		}
+		dir := filepath.Join(cfg.DataDir, "theme")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		// 清理旧背景文件，避免遗留
+		if entries, err := os.ReadDir(dir); err == nil {
+			for _, e := range entries {
+				if strings.HasPrefix(e.Name(), "login-bg") {
+					_ = os.Remove(filepath.Join(dir, e.Name()))
+				}
+			}
+		}
+		name := "login-bg" + ext
+		if err := os.WriteFile(filepath.Join(dir, name), body, 0o644); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		t := cfg.GetTheme()
+		t.LoginBg = "/theme/" + name + "?v=" + strconv.FormatInt(time.Now().Unix(), 10)
+		if err := cfg.UpdateTheme(t); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusOK, cfg.GetTheme())
+	}
 }

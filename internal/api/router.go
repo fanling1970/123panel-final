@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"path/filepath"
 
 	"github.com/fanling1970/123panel/internal/auth"
 	"github.com/fanling1970/123panel/internal/config"
@@ -9,6 +10,10 @@ import (
 )
 
 func Register(r *gin.Engine, d *DockerService, a *auth.Service, cfg *config.Config) {
+	// 公开接口：登录页需要主题（含登录背景图）；上传的背景图静态服务
+	r.GET("/api/theme", getTheme(cfg))
+	r.Static("/theme", filepath.Join(cfg.DataDir, "theme"))
+
 	api := r.Group("/api")
 	api.Use(a.Middleware())
 	{
@@ -61,6 +66,10 @@ func Register(r *gin.Engine, d *DockerService, a *auth.Service, cfg *config.Conf
 		// 系统
 		api.GET("/system/info", systemInfo(d))
 		api.GET("/system/stats", systemStats(d))
+
+		// 主题
+		api.PUT("/theme", saveTheme(cfg))
+		api.POST("/theme/login-bg", uploadLoginBg(cfg))
 
 		// 容器
 		api.GET("/containers", listContainers(d))
